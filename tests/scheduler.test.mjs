@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateRound, roundSize, resting, buildContext, pairKey } from '../js/scheduler.js';
+import { MAX_PLAYERS } from '../js/util.js';
 
 const names = (n) => 'ABCDEFGHIJKL'.slice(0, n).split('');
 
@@ -53,4 +54,15 @@ test('6 人:隊友重複次數低', () => {
   for (let i = 0; i < 2; i++) rounds.push(generateRound(p, rounds));
   const ctx = buildContext(p, rounds);
   assert.ok(Math.max(...Object.values(ctx.partner)) <= 2);
+});
+
+test('人數上限 10:上限人數也能快速排出多輪', () => {
+  assert.equal(MAX_PLAYERS, 10);
+  const p = names(MAX_PLAYERS);
+  const t0 = Date.now();
+  const rounds = [];
+  for (let i = 0; i < 10; i++) rounds.push(generateRound(p, rounds));
+  assert.ok(Date.now() - t0 < 2000, '10 人排 10 輪應在 2 秒內');
+  const g = Object.values(buildContext(p, rounds).games);
+  assert.ok(Math.max(...g) - Math.min(...g) <= 1);
 });

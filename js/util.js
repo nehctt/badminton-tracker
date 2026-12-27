@@ -42,3 +42,6 @@ export function fmtDurationShort(min) {
   const m = min % 60;
   return h ? `${h}小時${m}分` : `${m}分鐘`;
 }
+
+/** 一場對戰最多幾位參加者(排程要列舉 4 人組合,人數多時計算量暴增) */
+export const MAX_PLAYERS = 10;

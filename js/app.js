@@ -1,4 +1,4 @@
-import { esc, uid, todayStr, nowHM, weekday, minutesBetween, fmtDuration, fmtDurationShort } from './util.js';
+import { esc, uid, todayStr, nowHM, weekday, minutesBetween, fmtDuration, fmtDurationShort, MAX_PLAYERS } from './util.js';
 import { load, save, roster, exportJSON, importJSON } from './store.js';
 import { generateRound, suggestMatch, resting } from './scheduler.js';
 import { isComplete, hasDuplicate, computeStats, flatMatches, groupEvents, orderEvents, defaultAfterId, validPoints } from './stats.js';
@@ -81,16 +81,17 @@ function petGrid(selectedId, act) {
 function viewNew() {
   const d = draft;
   const common = roster(db).filter((n) => !d.players.includes(n));
+  const full = d.players.length >= MAX_PLAYERS;
   return `
     <div class="top"><button class="icon-btn" data-act="home" aria-label="返回">←</button><div class="tt"><h1>新增對戰</h1></div></div>
-    <div class="sec" style="margin-top:8px"><h2>參加人員</h2><span>${d.players.length} 人(至少 4 人)</span></div>
+    <div class="sec" style="margin-top:8px"><h2>參加人員</h2><span>${d.players.length} / ${MAX_PLAYERS} 人(至少 4 人)</span></div>
     <div class="panel">
       <div class="row">
-        <input type="text" id="pname" data-f="input" placeholder="輸入名字" maxlength="10" enterkeyhint="done" value="${esc(d.input)}" style="flex:1">
-        <button class="btn" data-act="add-player" style="flex:none">新增</button>
+        <input type="text" id="pname" data-f="input" placeholder="${full ? `已達上限 ${MAX_PLAYERS} 人` : '輸入名字'}" maxlength="10" enterkeyhint="done" value="${esc(d.input)}" style="flex:1" ${full ? 'disabled' : ''}>
+        <button class="btn" data-act="add-player" style="flex:none" ${full ? 'disabled' : ''}>新增</button>
       </div>
-      <div class="lbl">替這位選一隻寵物</div>
-      ${petGrid(d.pet, 'pick-pet')}
+      ${full ? '' : `<div class="lbl">替這位選一隻寵物</div>
+      ${petGrid(d.pet, 'pick-pet')}`}
       ${d.players.length ? '<div class="lbl" style="margin-top:16px">已加入(點寵物可更換)</div>' : ''}
       <div class="chips" style="${d.players.length ? '' : 'margin-top:12px'}">${d.players.map((p) => `<span class="chip on static"><span class="chip-pet" data-act="change-pet" data-n="${esc(p)}">${petHTML(d.pets[p], 2, 26, '更換寵物')}</span>${esc(p)}<span class="x" data-act="rm-player" data-n="${esc(p)}" aria-label="移除">✕</span></span>`).join('') || '<span class="muted">尚未加入任何人</span>'}</div>
     </div>
@@ -645,6 +646,7 @@ const actions = {
   },
   'add-member': () => {
     document.querySelector('.menu')?.removeAttribute('open');
+    if (getSession(sid()).players.length >= MAX_PLAYERS) { toast(`最多 ${MAX_PLAYERS} 位參加者`); return; }
     const name = (prompt('新成員名字') || '').trim();
     const s = getSession(sid());
     if (!name) return;
@@ -771,6 +773,7 @@ const newDraft = () => ({ players: [], pets: {}, pet: pickPetId([]), input: '' }
 function addPlayer(raw, fromRoster = false) {
   const name = (raw || '').trim();
   if (!name) return;
+  if (draft.players.length >= MAX_PLAYERS) { toast(`最多 ${MAX_PLAYERS} 位參加者`); return; }
   if (draft.players.includes(name)) { toast('名字重複了'); return; }
   const used = Object.values(draft.pets);
   const remembered = (db.petMap || {})[name];
