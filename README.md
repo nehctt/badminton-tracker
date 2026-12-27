@@ -14,7 +14,8 @@
 ## 本機開發
 ```bash
 python3 -m http.server 8000   # 開啟 http://localhost:8000 (ES modules 不能用 file:// 開)
-npm test                      # 排程與統計的單元測試
+npm test                      # 單元測試(含驗證對戰表)
+npm run gen                   # 重新產生 js/schedules.js(人數上限 MAX_PLAYERS 在 js/util.js)
 ```
 
 ## 第三方

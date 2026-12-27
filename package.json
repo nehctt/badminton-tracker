@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "gen": "node tools/gen-schedules.mjs > js/schedules.tmp && mv js/schedules.tmp js/schedules.js"
   }
 }
