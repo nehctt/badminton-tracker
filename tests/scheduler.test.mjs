@@ -1,68 +1,78 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateRound, roundSize, resting, buildContext, pairKey } from '../js/scheduler.js';
-import { MAX_PLAYERS } from '../js/util.js';
+import SCHEDULES from '../js/schedules.js';
+import { deal, roundSize, resting } from '../js/scheduler.js';
+import { importJSON } from '../js/store.js';
 
-const names = (n) => 'ABCDEFGHIJKL'.slice(0, n).split('');
+const names = (n) => 'ABCDEFGHIJ'.slice(0, n).split('');
+const total = (n) => ((n * (n - 1) * (n - 2) * (n - 3)) / 24) * 3;
+const key = (m) => [m.teamA.slice().sort().join(), m.teamB.slice().sort().join()].sort().join('|');
+const session = (n) => ({ players: names(n), matches: [], queue: [] });
+const plays = (players, ms) => players.map((p) => ms.filter((m) => [...m.teamA, ...m.teamB].includes(p)).length);
 
-test('roundSize', () => {
-  assert.equal(roundSize(3), 0);
-  assert.equal(roundSize(4), 3);
-  assert.equal(roundSize(5), 5);
-  assert.equal(roundSize(6), 3);
-  assert.equal(roundSize(8), 2);
-});
-
-test('4 人:一輪三場,三種搭檔組合各一次', () => {
-  const p = names(4);
-  const r = generateRound(p, []);
-  assert.equal(r.matches.length, 3);
-  const keys = new Set();
-  for (const m of r.matches) {
-    keys.add(pairKey(...m.teamA));
-    keys.add(pairKey(...m.teamB));
-  }
-  assert.equal(keys.size, 6); // 每個人搭過 3 個不同隊友
-});
-
-for (const n of [5, 6, 7, 8, 9, 10]) {
-  test(`${n} 人:每場 4 個不同的人,多輪後場數差距 ≤ 1`, () => {
-    const p = names(n);
-    const rounds = [];
-    for (let i = 0; i < 4; i++) rounds.push(generateRound(p, rounds));
-    for (const r of rounds)
-      for (const m of r.matches) {
-        assert.equal(new Set([...m.teamA, ...m.teamB]).size, 4);
-        assert.equal(resting(p, m).length, n - 4);
+for (const n of [4, 5, 6, 7, 8, 9, 10]) {
+  test(`${n} 人的對戰表:涵蓋全部 ${total(n)} 種對戰各一次,每輪人人場數相同`, () => {
+    const rounds = SCHEDULES[n].map((r) => r.split(' '));
+    const keys = new Set();
+    for (const r of rounds) {
+      assert.equal(r.length, rounds[0].length);
+      const cnt = new Array(n).fill(0);
+      for (const c of r) {
+        const d = [...c].map(Number);
+        assert.ok(d.length === 4 && new Set(d).size === 4 && d.every((x) => x < n));
+        d.forEach((x) => cnt[x]++);
+        keys.add([[d[0], d[1]].sort().join(), [d[2], d[3]].sort().join()].sort().join('|'));
       }
-    const g = Object.values(buildContext(p, rounds).games);
-    assert.ok(Math.max(...g) - Math.min(...g) <= 1, `games ${g}`);
+      assert.equal(new Set(cnt).size, 1);
+    }
+    assert.equal(keys.size, total(n));
+    assert.equal(rounds.length * rounds[0].length, total(n));
+  });
+
+  test(`${n} 人:一場一場發,整個循環不重複,每輪人人場數相同`, () => {
+    const s = session(n);
+    const R = roundSize(n);
+    deal(s, R);
+    while (s.matches.length < total(n)) deal(s);
+    assert.equal(new Set(s.matches.map(key)).size, total(n));
+    for (let i = 0; i < s.matches.length; i += R) assert.equal(new Set(plays(s.players, s.matches.slice(i, i + R))).size, 1);
+    deal(s);
+    assert.equal(s.matches.length, total(n) + 1);
   });
 }
 
-test('5 人:一輪內每人恰好休息一次', () => {
-  const p = names(5);
-  const r = generateRound(p, []);
-  const rest = {};
-  for (const m of r.matches) for (const x of resting(p, m)) rest[x] = (rest[x] || 0) + 1;
-  assert.deepEqual(Object.values(rest), [1, 1, 1, 1, 1]);
+test('一輪的場數', () => {
+  assert.deepEqual([3, 4, 5, 6, 7, 8, 9, 10, 11].map(roundSize), [0, 3, 5, 3, 7, 2, 9, 5, 0]);
 });
 
-test('6 人:隊友重複次數低', () => {
-  const p = names(6);
-  const rounds = [];
-  for (let i = 0; i < 2; i++) rounds.push(generateRound(p, rounds));
-  const ctx = buildContext(p, rounds);
-  assert.ok(Math.max(...Object.values(ctx.partner)) <= 2);
+test('每次的順序與誰是幾號都是隨機的', () => {
+  const [a, b] = [session(6), session(6)];
+  deal(a, 45);
+  deal(b, 45);
+  assert.notDeepEqual(a.matches.map(key), b.matches.map(key));
 });
 
-test('人數上限 10:上限人數也能快速排出多輪', () => {
-  assert.equal(MAX_PLAYERS, 10);
-  const p = names(MAX_PLAYERS);
-  const t0 = Date.now();
-  const rounds = [];
-  for (let i = 0; i < 10; i++) rounds.push(generateRound(p, rounds));
-  assert.ok(Date.now() - t0 < 2000, '10 人排 10 輪應在 2 秒內');
-  const g = Object.values(buildContext(p, rounds).games);
-  assert.ok(Math.max(...g) - Math.min(...g) <= 1);
+test('人數不在 4~10 人:不發牌', () => {
+  assert.equal(deal(session(3)), false);
+  assert.equal(deal({ players: [...names(10), 'K'], matches: [], queue: [] }), false);
+});
+
+test('待出清單用完會自動開始下一個循環', () => {
+  const s = session(5);
+  deal(s, 30);
+  assert.equal(new Set(s.matches.slice(0, 15).map(key)).size, 15);
+  assert.equal(new Set(s.matches.slice(15).map(key)).size, 15);
+});
+
+test('resting', () => {
+  assert.deepEqual(resting(names(6), { teamA: ['A', 'B'], teamB: ['C', 'D'] }), ['E', 'F']);
+});
+
+test('舊資料(有「輪」)匯入時轉成扁平的 matches', () => {
+  const db = { sessions: [] };
+  const old = { id: 'x', players: names(4), rounds: [{ matches: [{ id: 1 }] }, { matches: [{ id: 2 }, { id: 3 }] }] };
+  assert.equal(importJSON(JSON.stringify({ sessions: [old, { id: 'bad' }] }), db), 1);
+  assert.deepEqual(db.sessions[0].matches.map((m) => m.id), [1, 2, 3]);
+  assert.deepEqual(db.sessions[0].queue, []);
+  assert.equal(db.sessions[0].rounds, undefined);
 });

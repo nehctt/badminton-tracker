@@ -1,18 +1,10 @@
-// 寵物:20 隻造型 × 5 種心情。全部是內嵌 SVG(不需任何圖片檔),動畫由 CSS 控制。
 import { esc } from './util.js';
 
 export const MOODS = ['超難過', '難過', '正常', '快樂', '超快樂'];
 
-const INK = '#3a3040'; // 輪廓/五官顏色
+const INK = '#3a3040';
 const st = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
 
-/*
- * 每隻寵物:
- *   body   身體(畫在最底層)
- *   front  鼻子/嘴喙等(畫在身體上、五官下)
- *   anchor 臉的中心(兩眼連線的中點)與縮放;五官統一由 face() 依心情畫出
- *   eyeInk 眼睛顏色(熊貓的眼睛在黑色眼圈上,需要白色)
- */
 export const PETS = [
   {
     id: 'cat', name: '貓咪', anchor: { x: 50, y: 54, s: 1 },
@@ -170,20 +162,15 @@ export const PETS = [
 const PET_MAP = Object.fromEntries(PETS.map((p) => [p.id, p]));
 export const petName = (id) => (PET_MAP[id] || PETS[0]).name;
 
-/** 挑一隻還沒被用掉的寵物;12 隻都用過就輪流重複 */
 export function pickPetId(used = []) {
   const free = PETS.find((p) => !used.includes(p.id));
   return (free || PETS[used.length % PETS.length]).id;
 }
 
-/* ---------- 心情 ---------- */
-
-/** 對戰中:從「正常」開始,贏一場 +1、輸一場 −1,停在 0~4 */
 export function moodFromResults(results) {
   return results.reduce((m, r) => Math.max(0, Math.min(4, m + (r === 'W' ? 1 : -1))), 2);
 }
 
-/** 結算:依今日勝率分五段(沒打過 = 正常) */
 export function moodFromRate(winRate, games) {
   if (!games) return 2;
   if (winRate >= 0.8) return 4;
@@ -193,15 +180,13 @@ export function moodFromRate(winRate, games) {
   return 0;
 }
 
-/* ---------- 五官(統一畫法,位置由 anchor 決定) ---------- */
-
 const STAR = 'M0,-6 L1.7,-1.7 L6,0 L1.7,1.7 L0,6 L-1.7,1.7 L-6,0 L-1.7,-1.7 Z';
 const HEART = 'M0,4 C-8,-2 -4,-8 0,-3 C4,-8 8,-2 0,4 Z';
 const at = (x, y, inner, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})">${inner}</g>`;
 
 function face(mood, a, eyeInk) {
   const e = eyeInk || INK;
-  const hi = e === INK ? '#ffffff' : INK; // 眼睛高光
+  const hi = e === INK ? '#ffffff' : INK;
   const L = -13, R = 13;
   const dot = (x, r = 3.6, y = 0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${e}"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.38}" r="${r * 0.33}" fill="${hi}"/>`;
   const line = (d, w = 2.2, color = e) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -209,7 +194,7 @@ function face(mood, a, eyeInk) {
   const open = (w, depth, tongue) => `<path d="M${-w},7 Q0,${7 + depth} ${w},7 Z" fill="#7a2230" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>${tongue ? `<ellipse cx="0" cy="${7 + depth * 0.6}" rx="${w * 0.45}" ry="${w * 0.27}" fill="#ff8fa3"/>` : ''}`;
   let g = '';
   switch (mood) {
-    case 0: // 超難過:閉眼嚎啕大哭、眉毛垮下、烏雲線、淚水瀑布
+    case 0:
       g += line(`M${L - 4},-3.5 L${L + 3.5},0 L${L - 4},3.5 M${R + 4},-3.5 L${R - 3.5},0 L${R + 4},3.5`, 2.6);
       g += line(`M${L - 5},-6.5 L${L + 5},-12 M${R + 5},-6.5 L${R - 5},-12`, 2.2);
       g += line('M-9,-18 v7 M0,-20 v9 M9,-18 v7', 2.2, '#6b7fd7');
@@ -217,31 +202,29 @@ function face(mood, a, eyeInk) {
       g += `<ellipse class="tear" cx="${L}" cy="6" rx="2.6" ry="3.8" fill="#5ab4ff"/><ellipse class="tear t2" cx="${R}" cy="6" rx="2.6" ry="3.8" fill="#5ab4ff"/>`;
       g += `<path d="M-9,18 Q0,2 9,18 Z" fill="#7a2230" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="0" cy="16" rx="4" ry="2" fill="#c8506a"/>`;
       break;
-    case 1: // 難過:低垂的眼睛、八字眉、顫抖的嘴、冒汗
+    case 1:
       g += `<g>${dot(L, 3.6, 1.5)}${dot(R, 3.6, 1.5)}</g>`;
       g += line(`M${L - 5},-6.5 L${L + 5},-11 M${R + 5},-6.5 L${R - 5},-11`, 2.2);
       g += mouthLine('M-7,14 Q-3.5,9.5 0,13 Q3.5,9.5 7,14');
       g += `<ellipse class="tear slow" cx="${L - 1}" cy="6" rx="2.1" ry="3.2" fill="#5ab4ff"/>`;
       break;
-    case 2: // 正常:圓眼會眨眼、小小微笑
+    case 2:
       g += `<g class="blink">${dot(L)}${dot(R)}</g>`;
       g += mouthLine('M-4,10 Q0,12.5 4,10');
       break;
-    case 3: // 快樂:閃亮大眼、張嘴笑、腮紅
+    case 3:
       g += `<g class="blink"><circle cx="${L}" cy="0" r="5.2" fill="${e}"/><circle cx="${L + 1.8}" cy="-2" r="2" fill="${hi}"/><circle cx="${L - 1.6}" cy="1.8" r="1" fill="${hi}"/>`;
       g += `<circle cx="${R}" cy="0" r="5.2" fill="${e}"/><circle cx="${R + 1.8}" cy="-2" r="2" fill="${hi}"/><circle cx="${R - 1.6}" cy="1.8" r="1" fill="${hi}"/></g>`;
       g += `<circle cx="-21" cy="8" r="4.6" fill="#ff7893" opacity=".75"/><circle cx="21" cy="8" r="4.6" fill="#ff7893" opacity=".75"/>`;
       g += open(8, 15, true);
       break;
-    default: // 超快樂:星星眼、大嘴吐舌、超紅腮紅
+    default:
       for (const x of [L, R]) g += at(x, 0, `<path class="eyestar" d="${STAR}" transform="scale(1.7)" fill="#ffd23f" stroke="${INK}" stroke-width="0.9" stroke-linejoin="round"/>`);
       g += `<circle cx="-22" cy="9" r="5.6" fill="#ff5f84" opacity=".85"/><circle cx="22" cy="9" r="5.6" fill="#ff5f84" opacity=".85"/>`;
       g += open(12, 26, true);
   }
   return `<g transform="translate(${a.x} ${a.y}) scale(${a.s})">${g}</g>`;
 }
-
-/* ---------- 全身特效(畫在身體底下 / 上面) ---------- */
 
 const burst = (list, cls) => list.map(([x, y, d, color, shape, size = 1]) =>
   at(x, y, `<path class="${cls}" d="${shape}" transform="scale(${size})" fill="${color}" style="animation-delay:${d}s"/>`)).join('');
@@ -269,7 +252,6 @@ function effects(mood) {
   return { before, after };
 }
 
-/** 一隻寵物(內嵌 SVG)。size 為像素;title 供無障礙/提示。 */
 export function petHTML(id, mood, size = 32, title = '') {
   const p = PET_MAP[id] || PETS[0];
   const m = Math.max(0, Math.min(4, mood | 0));
