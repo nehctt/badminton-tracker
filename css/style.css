@@ -27,7 +27,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.block { width: 100%; }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; }
-.btn.danger { color: var(--danger); }
 .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
 .icon-btn { width: 44px; height: 44px; border: 0; background: transparent; border-radius: 50%; font-size: 20px; cursor: pointer; display: grid; place-items: center; flex: none; }
 .icon-btn:active { background: var(--line); }
@@ -44,9 +43,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sec span { font-size: 13px; color: var(--sub); }
 
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 14px; }
-.field { display: block; margin-bottom: 14px; }
-.panel .row .field { margin-bottom: 0; }
-.field > span { display: block; font-size: 13px; color: var(--sub); margin-bottom: 4px; }
 input[type=text], input[type=date], input[type=time], textarea, select {
   width: 100%; padding: 0 12px; border: 1px solid var(--line2); border-radius: 0; background: var(--card); min-height: 48px;
 }
@@ -293,16 +289,14 @@ html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; }
 .b-btn:active { transform: scale(.94); }
 .b-btn:disabled { opacity: .35; }
 .b-btn.done { width: auto; padding: 0 18px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; font-size: 16px; }
-.b-btn.done:disabled { opacity: .35; }
 .b-vs { background: var(--ink); color: var(--card); font-weight: 800; padding: 2px 12px; letter-spacing: 1px; font-size: 13px; }
 @media (orientation: landscape) {
   .board { grid-template-rows: none; grid-template-columns: 1fr auto 1fr; --ps: clamp(36px, 13vh, 76px); }
   .b-mid { flex-direction: column; border-block: 0; border-inline: 1px solid var(--line2); padding: 8px 10px; gap: 8px; }
   .b-score { font-size: min(40vh, 21vw); }
   .b-btn { width: 46px; height: 46px; }
-  .b-btn.done { width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 22px; }
-  .b-btn.done { font-size: 0; }
-  .b-btn.done::before { content: '✓'; font-size: 22px; }
+  .b-btn.done { width: 46px; padding: 0; border-radius: 50%; font-size: 22px; }
+  .b-btn.done .t { display: none; }
 }
 
 @media (min-width: 700px) {

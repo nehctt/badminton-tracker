@@ -160,7 +160,6 @@ export const PETS = [
 ];
 
 const PET_MAP = Object.fromEntries(PETS.map((p) => [p.id, p]));
-export const petName = (id) => (PET_MAP[id] || PETS[0]).name;
 
 export function pickPetId(used = []) {
   const free = PETS.find((p) => !used.includes(p.id));

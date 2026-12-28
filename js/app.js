@@ -122,11 +122,6 @@ const evRow = (e) => `
   <div class="evt"><span class="ic">🎭</span><div class="main"><div class="tx">${evText(e)}</div><span class="tm">${esc(e.time)}</span></div>
   <button class="x" data-act="del-event" data-id="${e.id}" aria-label="刪除事件">✕</button></div>`;
 
-const fabMain = (s) => {
-  const cur = currentMatch(s);
-  return cur ? `<button class="btn primary" id="nextBtn" data-act="open-board" data-mid="${cur.id}">▶ 計分</button>` : '<button class="btn primary" id="nextBtn" data-act="add-match">➕ 加一場</button>';
-};
-
 function viewPlay(s) {
   const g = groupEvents(s);
   return `
@@ -145,7 +140,7 @@ function viewPlay(s) {
     <button class="add-match" data-act="add-match">＋ 加一場</button>
     <div class="fab" role="toolbar" aria-label="操作">
       <button class="btn" data-act="open-event">🎭 事件</button>
-      ${fabMain(s)}
+      <button class="btn primary" id="nextBtn"></button>
       <button class="btn" data-act="finish">🏁 結算</button>
     </div>
     <dialog id="evDlg">
@@ -355,7 +350,7 @@ function viewBoard(m) {
       <span class="b-vs">VS</span>
       <button class="b-btn" id="bUndo" data-act="b-undo" aria-label="復原上一分">↶</button>
       <button class="b-btn" data-act="b-flip" aria-label="換邊">⇄</button>
-      <button class="b-btn done" id="bDone" data-act="b-done">✓ 完成</button>
+      <button class="b-btn done" id="bDone" data-act="b-done">✓<span class="t"> 完成</span></button>
     </div>
     ${side('B')}
   </div>`;
